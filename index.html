@@ -565,7 +565,7 @@ function registerSW(){
 // se muestra lo nuevo una vez con el botón "Entendido".
 // AL PUBLICAR UN CAMBIO: agregar en novedades.json una entrada con n = NOV_VERSION+1 y subir NOV_VERSION.
 const PAGINA_FECHA = Date.parse(document.lastModified)||0;
-const NOV_VERSION = 18;                       // última novedad que ya trae esta página
+const NOV_VERSION = 19;                       // última novedad que ya trae esta página
 const LS_NOV = "sw-novedades-visto";
 let APP_DENTRO = false;
 async function leerNovedades(){
@@ -851,6 +851,8 @@ async function loadAll(){
     C.cats.forEach(k=>(k.productos||[]).forEach(p=>{
       if(p.id==="p22"){ pon(p,10,128000); p.cmEtiq=Object.assign({}, p.cmEtiq||{}, {10:"10 x 10"}); }
       if(p.id==="p23a"||p.id==="p23b") pon(p,6,35000); })); C.relieve1128=true; }
+  // Figura realista (1 persona cartoon, por fotografía): +$30.000 sobre el precio de cabina (03-dic-2026)
+  if(C && C.cats && !C.p3real2){ C.cats.forEach(k=>(k.productos||[]).forEach(p=>{ if(p.id==="p3") p.realExtra=30000; })); C.p3real2=true; }
   let changed=false;
   walk(menu.tiles, t=>{ if(t.id==="cab2" && !t.tipo){ t.tipo="grupo"; t.encabezado="Centímetros"; t.tallas=[9,12,15,18]; t.maxPersonas=10; t.fuente="cab1"; changed=true; } });
   walk(menu.tiles, t=>{ if(t.id==="cab1" && !t.tipo){ t.tipo="medidas"; t.encabezado="Centímetros"; t.medidas=defaultMedidas(); changed=true; } });
@@ -1947,7 +1949,7 @@ const DEFAULT_C = {
   ],
   cats:[
     {id:"k1",nombre:"Figura cartoon",productos:[
-      CP("p3","1 persona cartoon",MM([4,6,8,10,12,15,18],[25000,55000,88000,135000,205000,398000,783000]),{estilos:[...E10,"Pixar","Semi realista","Figura realista"],estilosReal:["Figura realista"],detalle:"Sin accesorios",mods:true}),
+      CP("p3","1 persona cartoon",MM([4,6,8,10,12,15,18],[25000,55000,88000,135000,205000,398000,783000]),{estilos:[...E10,"Pixar","Semi realista","Figura realista"],estilosReal:["Figura realista"],realExtra:30000,detalle:"Sin accesorios",mods:true}),
       CP("p4","1 mascota cartoon",MM([3,4,5,6],[32000,52000,72000,92000]),{tipos:["1 mascota cartoon","1 mascota cartoon (sin piernas a la vista)"],medidasTipo:{"1 mascota cartoon (sin piernas a la vista)":MM([3,4,5,6],[62000,104000,144000,184000])},tipoDetalle:{"1 mascota cartoon (sin piernas a la vista)":"Conejo, ardilla, cuy, hámster, o perro/gato de puro pelo"}}),
       CP("p5","1 mascota realista",MM([3,4,5,6,8,9],[32000,52000,72000,92000,146000,188000]),{tipos:["1 mascota realista","1 mascota realista (sin piernas a la vista)"],medidasTipo:{"1 mascota realista (sin piernas a la vista)":MM([3,4,5,6,8,9],[64000,104000,144000,184000,292000,376000])},tipoDetalle:{"1 mascota realista (sin piernas a la vista)":"Conejo, ardilla, cuy, hámster, o perro/gato de puro pelo"},posesTipo:{"1 mascota realista":POSES4},medidasPose:MP("1 mascota realista",[3,4,5,6,8,9],[[32000,52000,72000,92000,146000,188000],[48000,78000,108000,138000,219000,282000],[64000,104000,144000,184000,292000,376000],[96000,156000,216000,276000,438000,564000]])}),
       CP("p6","2 personas cartoon",MM([6,8,10],[90000,120000,170000]),{estilos:["Lindo","Genial","Arcilla","Lego","Funco","Monstruo","Melancólico"],mods:true}),
@@ -2019,9 +2021,11 @@ const cmEtq = (p,cm) => (p && p.cmEtiq && p.cmEtiq[cm]) || cmTxt(cm);
 const cmEtqCm = (p,cm) => (p && p.cmEtiq && p.cmEtiq[cm]) ? p.cmEtiq[cm]+" cm" : cmTxt(cm)+" cm";
 // Estilo "Figura realista": precio de figura sola de cabina según estatura (alto/bajo), solo en FOTO_CM
 const esReal = (p,e)=>!!(p && e && Array.isArray(p.estilosReal) && p.estilosReal.includes(e));
-function realMeds(est){ return FOTO_CM.map(cm=>({cm, precio:priceAt("solas", est||"alto", cm)})).filter(m=>okP(m.precio)); }
-const realDesde = ()=>{ const L=realMeds("alto").map(m=>m.precio); return L.length?Math.min(...L):null; };
-function cmsActual(p){ if(esReal(p,ct.estilo)) return realMeds(ct.estatura); return ct.pose && tipoPoses(p,ct.tipo).includes(ct.pose) ? poseMeds(p,ct.tipo,ct.pose).filter(m=>okP(m.precio)) : cmsTipo(p,ct.tipo); }
+// Precio = figura sola de cabina + recargo por hacerla desde fotos (p.realExtra)
+const realPrecio = (p,est,cm)=>{ const b=priceAt("solas", est||"alto", cm); return okP(b) ? b+((p&&p.realExtra)||0) : null; };
+function realMeds(est,p){ return FOTO_CM.map(cm=>({cm, precio:realPrecio(p,est,cm)})).filter(m=>okP(m.precio)); }
+const realDesde = p=>{ const L=realMeds("alto",p).map(m=>m.precio); return L.length?Math.min(...L):null; };
+function cmsActual(p){ if(esReal(p,ct.estilo)) return realMeds(ct.estatura,p); return ct.pose && tipoPoses(p,ct.tipo).includes(ct.pose) ? poseMeds(p,ct.tipo,ct.pose).filter(m=>okP(m.precio)) : cmsTipo(p,ct.tipo); }
 function cmsTipo(p,t){ const vistos={}, out=[]; tablasPrecio(p,t).forEach(tb=>tb.forEach(m=>{ if(!vistos[m.cm]){ vistos[m.cm]=1; out.push(m); } })); return out.sort((a,b)=>a.cm-b.cm); }
 function prodDesde(p,t){
   const tablas = t!==undefined ? tablasPrecio(p,t) : [prodMeds(p)].concat(...(p.tipos||[]).map(k=>tablasPrecio(p,k)));
@@ -2037,7 +2041,7 @@ function ctCalc(){
   const p=ctProd(); const conPose = p && ct.pose && tipoPoses(p, ct.tipo).includes(ct.pose);
   const real = esReal(p, ct.estilo);   // Figura realista: precio de cabina (figura sola) y posiciones como en cabina
   const m=p && !conPose && !real && prodMeds(p, ct.tipo).find(x=>x.cm===ct.cm);
-  const base = real ? (FOTO_CM.includes(ct.cm) ? priceAt("solas", ct.estatura||"alto", ct.cm) : null)
+  const base = real ? (FOTO_CM.includes(ct.cm) ? realPrecio(p, ct.estatura, ct.cm) : null)
     : conPose ? posePrecio(p, ct.tipo, ct.pose, ct.cm) : (m && okP(m.precio) ? m.precio : null);
   if(base==null) return {base:null};
   const mult = real ? (ct.pos==="sentado" ? P.mult.arrod : ct.pos==="piso" ? P.mult.suelo : 1)
@@ -2083,7 +2087,7 @@ function cartoonScreenHTML(node){
     const conTipo = p.tipos && p.tipos.length && ct.tipo;
     return `<div class="med"><div class="pillhead">¿Qué estilo?</div>
       <p class="small" style="margin:-18px 0 22px;font-size:17px">${esc(p.nombre)}${conTipo?" · "+esc(ct.tipo):""} · ${tipoEstilos(p,ct.tipo).length} estilos</p>
-      <div class="choices">${tipoEstilos(p,ct.tipo).map(e=>bigBtn(e,esReal(p,e)?`9 a 30 cm · desde ${money(realDesde())}`:"",`data-a="cest" data-v="${esc(e)}"`,"ct_est_"+p.id+(conTipo?"_"+ct.tipo:"")+"_"+e)).join("")}</div></div>`;
+      <div class="choices">${tipoEstilos(p,ct.tipo).map(e=>bigBtn(e,esReal(p,e)?`9 a 30 cm · desde ${money(realDesde(p))}`:"",`data-a="cest" data-v="${esc(e)}"`,"ct_est_"+p.id+(conTipo?"_"+ct.tipo:"")+"_"+e)).join("")}</div></div>`;
   }
   if(s==="estatura"){   // Figura realista: como en cabina, el precio depende de la estatura
     const p=ctProd(); if(!p) return "";
@@ -2287,7 +2291,7 @@ function bindCartoonEditor(){
   document.getElementById("ctSave").onclick=()=>{
     const n = v => (typeof v==="number" && !isNaN(v)) ? v : null;
     const list = s => String(s||"").split(",").map(x=>x.trim()).filter(Boolean);
-    const out = { movAE:true, p20acc:true, colgAcc:true, p20ab:true, p20dos:true, p20masc:true, p22real:true, precios2610:true, p22est:true, precios1016:true, precios1016b:true, precios1016c:true, p5sin10:true, precios1016e:true, precios1017:true, p13oct17c:true, p18oct17:true, relieve1018:true, p3cm4:true, p21cm4:true, marcos1019b:true, p5cm8:true, p5tipos3:true, mascSinPiernas:true, colgSinPiernas46:true, posesReal1:true, posesPrecios1:true, posesP5cm3:true, p5sinPiernas2:true, llaveroMax1:true, posesPrecios2:true, escenaPoses1:true, posesAcEch1:true, preciosEscena1:true, p5cm9:true, p3real1:true, relieve1128:true,
+    const out = { movAE:true, p20acc:true, colgAcc:true, p20ab:true, p20dos:true, p20masc:true, p22real:true, precios2610:true, p22est:true, precios1016:true, precios1016b:true, precios1016c:true, p5sin10:true, precios1016e:true, precios1017:true, p13oct17c:true, p18oct17:true, relieve1018:true, p3cm4:true, p21cm4:true, marcos1019b:true, p5cm8:true, p5tipos3:true, mascSinPiernas:true, colgSinPiernas46:true, posesReal1:true, posesPrecios1:true, posesP5cm3:true, p5sinPiernas2:true, llaveroMax1:true, posesPrecios2:true, escenaPoses1:true, posesAcEch1:true, preciosEscena1:true, p5cm9:true, p3real1:true, relieve1128:true, p3real2:true,
       accesorios:(d.accesorios||[]).filter(a=>String(a.nombre||"").trim()).map(a=>({id:a.id||uid(),nombre:String(a.nombre).trim(),g:n(a.g)||0,c:n(a.c)||0})),
       mods:{sentado:n(d.mods.sentado)??DEFAULT_C.mods.sentado, piso:n(d.mods.piso)??DEFAULT_C.mods.piso, grande:n(d.mods.grande)??DEFAULT_C.mods.grande, chico:n(d.mods.chico)??DEFAULT_C.mods.chico},
       cats: d.cats.filter(k=>String(k.nombre||"").trim()).map(k=>({id:k.id||uid(), nombre:String(k.nombre).trim(),
@@ -2998,7 +3002,7 @@ const qpNotaMascota = ()=>`Mismos precios que Figura cartoon · 1 mascota realis
 function qpProdSecs(p, titulo, soloTipo){
   const out=qpProdSecsBase(p, titulo, soloTipo);
   (p.estilosReal||[]).filter(e=>(p.estilos||[]).includes(e)).forEach(e=>["alto","bajo"].forEach(t=>
-    out.push({titulo:`${p.nombre} · ${e} · ${TABLA_TXT[t]}`, filas: realMeds(t).map(m=>[cmRow(m.cm), m.precio])})));
+    out.push({titulo:`${p.nombre} · ${e} · ${TABLA_TXT[t]}`, filas: realMeds(t,p).map(m=>[cmRow(m.cm), m.precio])})));
   return out;
 }
 function qpProdSecsBase(p, titulo, soloTipo){
@@ -3021,7 +3025,7 @@ function qpProdNotas(p, tipo){
   const n=[];
   if(p.tipos&&p.tipos.length) n.push(`Tipos: ${p.tipos.join(", ")}`);
   const et=tipoEstilos(p,tipo); if(et.length) n.push(`Estilos: ${et.join(", ")}${(p.estilosReal||[]).length?" (todos al mismo precio, menos "+p.estilosReal.join(", ")+")":" (todos al mismo precio)"}`);
-  (p.estilosReal||[]).forEach(e=>n.push(`${e}: precio de figura real de cabina (figura sola), solo ${FOTO_CM.join(", ")} cm; arrodillado o en silla ×${cmTxt(P.mult.arrod)}, sentadilla o en el suelo ×${cmTxt(P.mult.suelo)}`));
+  (p.estilosReal||[]).forEach(e=>n.push(`${e}: precio de figura real de cabina (figura sola)${p.realExtra?" + "+money(p.realExtra):""}, solo ${FOTO_CM.join(", ")} cm; arrodillado o en silla ×${cmTxt(P.mult.arrod)}, sentadilla o en el suelo ×${cmTxt(P.mult.suelo)}`));
   (p.tipos||[]).filter(t=>tipoPoses(p,t).length && (!tipo || tipo===t)).forEach(t=>{ const ps=tipoPoses(p,t);
     n.push(`Poses de ${t}: ${ps.join(", ")}${ps.some(x=>p.medidasPose && p.medidasPose[t+"|"+x]) ? "" : " (todas al mismo precio)"}`); });
   if(p.mods) n.push(qpNotaMods());
