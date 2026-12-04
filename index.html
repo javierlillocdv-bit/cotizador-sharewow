@@ -565,7 +565,7 @@ function registerSW(){
 // se muestra lo nuevo una vez con el botón "Entendido".
 // AL PUBLICAR UN CAMBIO: agregar en novedades.json una entrada con n = NOV_VERSION+1 y subir NOV_VERSION.
 const PAGINA_FECHA = Date.parse(document.lastModified)||0;
-const NOV_VERSION = 19;                       // última novedad que ya trae esta página
+const NOV_VERSION = 20;                       // última novedad que ya trae esta página
 const LS_NOV = "sw-novedades-visto";
 let APP_DENTRO = false;
 async function leerNovedades(){
@@ -853,6 +853,9 @@ async function loadAll(){
       if(p.id==="p23a"||p.id==="p23b") pon(p,6,35000); })); C.relieve1128=true; }
   // Figura realista (1 persona cartoon, por fotografía): +$30.000 sobre el precio de cabina (03-dic-2026)
   if(C && C.cats && !C.p3real2){ C.cats.forEach(k=>(k.productos||[]).forEach(p=>{ if(p.id==="p3") p.realExtra=30000; })); C.p3real2=true; }
+  // Marco de foto en relieve: 10, 12 y 14 cm (04-dic-2026); las medidas se nombran en cm como las demás
+  if(C && C.cats && !C.relieve1204){ C.cats.forEach(k=>(k.productos||[]).forEach(p=>{ if(p.id!=="p22") return;
+      p.medidas=[[6,45000],[8,75000],[10,128000],[12,235000],[14,305000]].map(([cm,precio])=>({cm,precio})); delete p.cmEtiq; })); C.relieve1204=true; }
   let changed=false;
   walk(menu.tiles, t=>{ if(t.id==="cab2" && !t.tipo){ t.tipo="grupo"; t.encabezado="Centímetros"; t.tallas=[9,12,15,18]; t.maxPersonas=10; t.fuente="cab1"; changed=true; } });
   walk(menu.tiles, t=>{ if(t.id==="cab1" && !t.tipo){ t.tipo="medidas"; t.encabezado="Centímetros"; t.medidas=defaultMedidas(); changed=true; } });
@@ -1981,7 +1984,7 @@ const DEFAULT_C = {
       CP("p21","Figura cartoon con movimiento",MM([4,6],[44000,88000]),{detalle:"Temblores",estilos:["A","B","C","D","E"]})
     ]},
     {id:"k7",nombre:"Adorno relieve 3D",productos:[
-      CP("p22","Marco de foto en relieve",MM([6,8,10],[45000,75000,128000]),{cmEtiq:{10:"10 x 10"},tipos:["1 persona","1 persona realista","1 mascota cartoon","1 mascota realista"],estilos:["A","B","C","D","E"],estilosTipo:{"1 persona realista":[],"1 mascota cartoon":[],"1 mascota realista":[]}}),
+      CP("p22","Marco de foto en relieve",MM([6,8,10,12,14],[45000,75000,128000,235000,305000]),{tipos:["1 persona","1 persona realista","1 mascota cartoon","1 mascota realista"],estilos:["A","B","C","D","E"],estilosTipo:{"1 persona realista":[],"1 mascota cartoon":[],"1 mascota realista":[]}}),
       CP("p23a","Distintivo 3D circular",MM([4,5,6],[25000,30000,35000]),{tipos:T3M}),
       CP("p23b","Distintivo 3D cuadrado",MM([4,5,6],[25000,30000,35000]),{tipos:T3M}),
       CP("p24","Colgante en relieve",MM([6],[35000]),{estilos:["A","B","C","D","E","F","G","H"]})
@@ -2291,7 +2294,7 @@ function bindCartoonEditor(){
   document.getElementById("ctSave").onclick=()=>{
     const n = v => (typeof v==="number" && !isNaN(v)) ? v : null;
     const list = s => String(s||"").split(",").map(x=>x.trim()).filter(Boolean);
-    const out = { movAE:true, p20acc:true, colgAcc:true, p20ab:true, p20dos:true, p20masc:true, p22real:true, precios2610:true, p22est:true, precios1016:true, precios1016b:true, precios1016c:true, p5sin10:true, precios1016e:true, precios1017:true, p13oct17c:true, p18oct17:true, relieve1018:true, p3cm4:true, p21cm4:true, marcos1019b:true, p5cm8:true, p5tipos3:true, mascSinPiernas:true, colgSinPiernas46:true, posesReal1:true, posesPrecios1:true, posesP5cm3:true, p5sinPiernas2:true, llaveroMax1:true, posesPrecios2:true, escenaPoses1:true, posesAcEch1:true, preciosEscena1:true, p5cm9:true, p3real1:true, relieve1128:true, p3real2:true,
+    const out = { movAE:true, p20acc:true, colgAcc:true, p20ab:true, p20dos:true, p20masc:true, p22real:true, precios2610:true, p22est:true, precios1016:true, precios1016b:true, precios1016c:true, p5sin10:true, precios1016e:true, precios1017:true, p13oct17c:true, p18oct17:true, relieve1018:true, p3cm4:true, p21cm4:true, marcos1019b:true, p5cm8:true, p5tipos3:true, mascSinPiernas:true, colgSinPiernas46:true, posesReal1:true, posesPrecios1:true, posesP5cm3:true, p5sinPiernas2:true, llaveroMax1:true, posesPrecios2:true, escenaPoses1:true, posesAcEch1:true, preciosEscena1:true, p5cm9:true, p3real1:true, relieve1128:true, p3real2:true, relieve1204:true,
       accesorios:(d.accesorios||[]).filter(a=>String(a.nombre||"").trim()).map(a=>({id:a.id||uid(),nombre:String(a.nombre).trim(),g:n(a.g)||0,c:n(a.c)||0})),
       mods:{sentado:n(d.mods.sentado)??DEFAULT_C.mods.sentado, piso:n(d.mods.piso)??DEFAULT_C.mods.piso, grande:n(d.mods.grande)??DEFAULT_C.mods.grande, chico:n(d.mods.chico)??DEFAULT_C.mods.chico},
       cats: d.cats.filter(k=>String(k.nombre||"").trim()).map(k=>({id:k.id||uid(), nombre:String(k.nombre).trim(),
