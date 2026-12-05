@@ -565,7 +565,7 @@ function registerSW(){
 // se muestra lo nuevo una vez con el botón "Entendido".
 // AL PUBLICAR UN CAMBIO: agregar en novedades.json una entrada con n = NOV_VERSION+1 y subir NOV_VERSION.
 const PAGINA_FECHA = Date.parse(document.lastModified)||0;
-const NOV_VERSION = 20;                       // última novedad que ya trae esta página
+const NOV_VERSION = 21;                       // última novedad que ya trae esta página
 const LS_NOV = "sw-novedades-visto";
 let APP_DENTRO = false;
 async function leerNovedades(){
@@ -856,6 +856,15 @@ async function loadAll(){
   // Marco de foto en relieve: 10, 12 y 14 cm (04-dic-2026); las medidas se nombran en cm como las demás
   if(C && C.cats && !C.relieve1204){ C.cats.forEach(k=>(k.productos||[]).forEach(p=>{ if(p.id!=="p22") return;
       p.medidas=[[6,45000],[8,75000],[10,128000],[12,235000],[14,305000]].map(([cm,precio])=>({cm,precio})); delete p.cmEtiq; })); C.relieve1204=true; }
+  // Vestidos anchos por largo: 0,5 / 1 / 1,5 / 2 accesorios grandes (05-dic-2026)
+  const VEST=[["Vestido ancho hasta el centro entre la rodilla y la cadera",0.5],["Vestido ancho hasta las rodillas",1],["Vestido ancho hasta el centro entre el pie y la rodilla",1.5],["Vestido ancho hasta los tobillos o el piso",2]];
+  const ponVestidos=(lista,ids,trasId)=>{ if(!Array.isArray(lista)) return;
+    const viejo=lista.findIndex(a=>a.id===ids[1]); if(viejo>=0) lista.splice(viejo,1);
+    ids.forEach(id=>{ const i=lista.findIndex(a=>a.id===id); if(i>=0) lista.splice(i,1); });
+    let pos=lista.findIndex(a=>a.id===trasId); pos = pos>=0 ? pos+1 : 0;
+    lista.splice(pos,0,...VEST.map(([nombre,g],i)=>({id:ids[i],nombre,g,c:0}))); };
+  if(P && !P.vestidos1205){ ponVestidos(P.accesorios,["ag11","ag6","ag12","ag13"],"ag9"); P.vestidos1205=true; }
+  if(C && !C.vestidos1205){ ponVestidos(C.accesorios,["k_vestido05","k_vestido","k_vestido15","k_vestido2"],"k_tunica"); C.vestidos1205=true; }
   let changed=false;
   walk(menu.tiles, t=>{ if(t.id==="cab2" && !t.tipo){ t.tipo="grupo"; t.encabezado="Centímetros"; t.tallas=[9,12,15,18]; t.maxPersonas=10; t.fuente="cab1"; changed=true; } });
   walk(menu.tiles, t=>{ if(t.id==="cab1" && !t.tipo){ t.tipo="medidas"; t.encabezado="Centímetros"; t.medidas=defaultMedidas(); changed=true; } });
@@ -1413,6 +1422,10 @@ const DEFAULT_P = {
   accesorios:[
     {id:"ag5",nombre:"Túnica de graduación",g:1,c:0},
     {id:"ag9",nombre:"Vestido de novia",g:2,c:0},
+    {id:"ag11",nombre:"Vestido ancho hasta el centro entre la rodilla y la cadera",g:0.5,c:0},
+    {id:"ag6",nombre:"Vestido ancho hasta las rodillas",g:1,c:0},
+    {id:"ag12",nombre:"Vestido ancho hasta el centro entre el pie y la rodilla",g:1.5,c:0},
+    {id:"ag13",nombre:"Vestido ancho hasta los tobillos o el piso",g:2,c:0},
     {id:"ac15",nombre:"Silla",g:0,c:4},
     {id:"ac13",nombre:"Embarazada",g:0,c:2},
     {id:"ac14",nombre:"Guitarra",g:0,c:2},
@@ -1420,7 +1433,6 @@ const DEFAULT_P = {
     {id:"ag2",nombre:"Ropa ancha",g:1,c:0},
     {id:"ag3",nombre:"Disfraz ancho",g:1,c:0},
     {id:"ag4",nombre:"Jardinera",g:1,c:0},
-    {id:"ag6",nombre:"Vestido ancho hasta la rodilla",g:1,c:0},
     {id:"ag7",nombre:"Mesa",g:1,c:0},
     {id:"ag8",nombre:"Silla de ruedas",g:1,c:0},
     {id:"ag10",nombre:"Moto",g:2,c:0},
@@ -1744,7 +1756,7 @@ function cabScreenHTML(node){
     if(cab.accFor==="s"){ base=priceAt("solas",q.tabla,q.cm); unida=false; title="Accesorios"; }
     else { const r=calcGrupo(q).per[cab.accFor]; base=r.base; unida=true; title=`Persona ${cab.accFor+1} · Accesorios`; }
     const acc = cab.accFor==="s" ? q.acc : q.per[cab.accFor].acc;
-    const eq = it => [it.g?`${it.g} grande${it.g>1?"s":""}`:"", it.c?`${it.c} chico${it.c>1?"s":""}`:""].filter(Boolean).join(" + ");
+    const eq = it => [it.g?`${cmTxt(it.g)} grande${it.g>1?"s":""}`:"", it.c?`${cmTxt(it.c)} chico${it.c>1?"s":""}`:""].filter(Boolean).join(" + ");
     const sum = accTot(acc,base,unida);
     return `<div class="med"><div class="pillhead">${esc(title)}</div>
       <div class="acclist">${P.accesorios.map(it=>{const n=acc[it.id]||0; return `<div class="accitem ${n?"on":""}">
@@ -1943,7 +1955,8 @@ const DEFAULT_C = {
   accesorios:[
     {id:"k_moto",nombre:"Moto",g:2,c:0},{id:"k_novia",nombre:"Vestido de novia",g:2,c:0},
     {id:"k_mesa",nombre:"Mesa",g:1,c:0},{id:"k_ruedas",nombre:"Silla de ruedas",g:1,c:0},
-    {id:"k_vestido",nombre:"Vestido ancho hasta la rodilla",g:1,c:0},{id:"k_tunica",nombre:"Túnica",g:1,c:0},
+    {id:"k_vestido05",nombre:"Vestido ancho hasta el centro entre la rodilla y la cadera",g:0.5,c:0},{id:"k_vestido",nombre:"Vestido ancho hasta las rodillas",g:1,c:0},{id:"k_vestido15",nombre:"Vestido ancho hasta el centro entre el pie y la rodilla",g:1.5,c:0},{id:"k_vestido2",nombre:"Vestido ancho hasta los tobillos o el piso",g:2,c:0},
+    {id:"k_tunica",nombre:"Túnica",g:1,c:0},
     {id:"k_pelota",nombre:"Pelota",g:0,c:1},{id:"k_tortuga",nombre:"Tortuga",g:0,c:1},{id:"k_peluche",nombre:"Peluche",g:0,c:1},
     {id:"k_jockey",nombre:"Jockey",g:0,c:1},{id:"k_sombrero",nombre:"Sombrero o casco",g:0,c:1},
     {id:"k_silla",nombre:"Silla",g:0,c:4},{id:"k_piso",nombre:"Piso",g:0,c:2},
@@ -2154,7 +2167,7 @@ function cartoonScreenHTML(node){
   }
   if(s==="acc"){
     const c=ctCalc(); const base=c.base||0;
-    const eq = it => [it.g?`${it.g} grande${it.g>1?"s":""}`:"", it.c?`${it.c} chico${it.c>1?"s":""}`:""].filter(Boolean).join(" + ");
+    const eq = it => [it.g?`${cmTxt(it.g)} grande${it.g>1?"s":""}`:"", it.c?`${cmTxt(it.c)} chico${it.c>1?"s":""}`:""].filter(Boolean).join(" + ");
     return `<div class="med"><div class="pillhead">Accesorios</div>
       <div class="acclist">${cAccList().map(it=>{const n=ct.acc[it.id]||0; return `<div class="accitem ${n?"on":""}">
         <div class="an">${esc(it.nombre)}<span class="ap">${esc(eq(it))} · ${money(cItemPrice(base,it))}</span></div>
@@ -2294,7 +2307,7 @@ function bindCartoonEditor(){
   document.getElementById("ctSave").onclick=()=>{
     const n = v => (typeof v==="number" && !isNaN(v)) ? v : null;
     const list = s => String(s||"").split(",").map(x=>x.trim()).filter(Boolean);
-    const out = { movAE:true, p20acc:true, colgAcc:true, p20ab:true, p20dos:true, p20masc:true, p22real:true, precios2610:true, p22est:true, precios1016:true, precios1016b:true, precios1016c:true, p5sin10:true, precios1016e:true, precios1017:true, p13oct17c:true, p18oct17:true, relieve1018:true, p3cm4:true, p21cm4:true, marcos1019b:true, p5cm8:true, p5tipos3:true, mascSinPiernas:true, colgSinPiernas46:true, posesReal1:true, posesPrecios1:true, posesP5cm3:true, p5sinPiernas2:true, llaveroMax1:true, posesPrecios2:true, escenaPoses1:true, posesAcEch1:true, preciosEscena1:true, p5cm9:true, p3real1:true, relieve1128:true, p3real2:true, relieve1204:true,
+    const out = { movAE:true, p20acc:true, colgAcc:true, p20ab:true, p20dos:true, p20masc:true, p22real:true, precios2610:true, p22est:true, precios1016:true, precios1016b:true, precios1016c:true, p5sin10:true, precios1016e:true, precios1017:true, p13oct17c:true, p18oct17:true, relieve1018:true, p3cm4:true, p21cm4:true, marcos1019b:true, p5cm8:true, p5tipos3:true, mascSinPiernas:true, colgSinPiernas46:true, posesReal1:true, posesPrecios1:true, posesP5cm3:true, p5sinPiernas2:true, llaveroMax1:true, posesPrecios2:true, escenaPoses1:true, posesAcEch1:true, preciosEscena1:true, p5cm9:true, p3real1:true, relieve1128:true, p3real2:true, relieve1204:true, vestidos1205:true,
       accesorios:(d.accesorios||[]).filter(a=>String(a.nombre||"").trim()).map(a=>({id:a.id||uid(),nombre:String(a.nombre).trim(),g:n(a.g)||0,c:n(a.c)||0})),
       mods:{sentado:n(d.mods.sentado)??DEFAULT_C.mods.sentado, piso:n(d.mods.piso)??DEFAULT_C.mods.piso, grande:n(d.mods.grande)??DEFAULT_C.mods.grande, chico:n(d.mods.chico)??DEFAULT_C.mods.chico},
       cats: d.cats.filter(k=>String(k.nombre||"").trim()).map(k=>({id:k.id||uid(), nombre:String(k.nombre).trim(),
