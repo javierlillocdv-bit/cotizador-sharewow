@@ -565,7 +565,7 @@ function registerSW(){
 // se muestra lo nuevo una vez con el botón "Entendido".
 // AL PUBLICAR UN CAMBIO: agregar en novedades.json una entrada con n = NOV_VERSION+1 y subir NOV_VERSION.
 const PAGINA_FECHA = Date.parse(document.lastModified)||0;
-const NOV_VERSION = 21;                       // última novedad que ya trae esta página
+const NOV_VERSION = 23;                       // última novedad que ya trae esta página
 const LS_NOV = "sw-novedades-visto";
 let APP_DENTRO = false;
 async function leerNovedades(){
@@ -865,6 +865,18 @@ async function loadAll(){
     lista.splice(pos,0,...VEST.map(([nombre,g],i)=>({id:ids[i],nombre,g,c:0}))); };
   if(P && !P.vestidos1205){ ponVestidos(P.accesorios,["ag11","ag6","ag12","ag13"],"ag9"); P.vestidos1205=true; }
   if(C && !C.vestidos1205){ ponVestidos(C.accesorios,["k_vestido05","k_vestido","k_vestido15","k_vestido2"],"k_tunica"); C.vestidos1205=true; }
+  // Ropa ancha por prenda: pantalón/jardinera, chaqueta/polerón, disfraz arriba y abajo de la cintura (1 grande cada uno) (05-dic-2026)
+  const ROPA=[["Pantalón ancho o jardinera"],["Chaqueta ancha o polerón ancho"],["Disfraz ancho desde la cintura hacia arriba"],["Disfraz ancho desde la cintura hacia abajo"]].map(x=>x[0]);
+  const ponRopa=(lista,ids,trasId)=>{ if(!Array.isArray(lista)) return;
+    let pos=-1; ids.forEach(id=>{ const i=lista.findIndex(a=>a.id===id); if(i>=0){ if(pos<0||i<pos) pos=i; lista.splice(i,1); } });
+    if(pos<0){ const t=lista.findIndex(a=>a.id===trasId); pos = t>=0 ? t+1 : 0; }
+    lista.splice(pos,0,...ROPA.map((nombre,i)=>({id:ids[i],nombre,g:1,c:0}))); };
+  if(P && !P.ropa1205){ ponRopa(P.accesorios,["ag4","ag2","ag3","ag14"],"ag1"); P.ropa1205=true; }
+  if(C && !C.ropa1205){ ponRopa(C.accesorios,["k_pantalon","k_chaqueta","k_disfrazA","k_disfrazB"],"k_vestido2"); C.ropa1205=true; }
+  // Bases y extras: lista y precios nuevos (05-dic-2026). Se conservan otros extras que se hubieran agregado aparte
+  if(P && !P.extras1205){ const NUE=[["e1","Cubierta de acrílico rectangular pequeña con base cuadrada de madera",14990],["e9","Cubierta de acrílico rectangular grande con base cuadrada de madera",24990],["e2","Marco rectangular de fotos pequeño (rojo o blanco)",24990],["e3","Marco rectangular de fotos grande (rojo, blanco o tipo madera)",34990],["e8","Base circular de acrílico transparente pequeña",990],["e10","Base circular de acrílico transparente mediana",1490],["e11","Base circular de acrílico transparente grande",1990],["e6","Base circular de tronco",4990],["e4","Base circular de estilo nórdico",9990],["e5","Base circular de madera tratada",14990],["e7","Base giratoria",29990]];
+    const otros=(P.extras||[]).filter(e=>!NUE.some(([id])=>id===e.id));
+    P.extras=NUE.map(([id,nombre,precio])=>({id,nombre,precio})).concat(otros); P.extras1205=true; }
   let changed=false;
   walk(menu.tiles, t=>{ if(t.id==="cab2" && !t.tipo){ t.tipo="grupo"; t.encabezado="Centímetros"; t.tallas=[9,12,15,18]; t.maxPersonas=10; t.fuente="cab1"; changed=true; } });
   walk(menu.tiles, t=>{ if(t.id==="cab1" && !t.tipo){ t.tipo="medidas"; t.encabezado="Centímetros"; t.medidas=defaultMedidas(); changed=true; } });
@@ -1430,9 +1442,10 @@ const DEFAULT_P = {
     {id:"ac13",nombre:"Embarazada",g:0,c:2},
     {id:"ac14",nombre:"Guitarra",g:0,c:2},
     {id:"ag1",nombre:"Falda suelta bajo la rodilla",g:1,c:0},
-    {id:"ag2",nombre:"Ropa ancha",g:1,c:0},
-    {id:"ag3",nombre:"Disfraz ancho",g:1,c:0},
-    {id:"ag4",nombre:"Jardinera",g:1,c:0},
+    {id:"ag4",nombre:"Pantalón ancho o jardinera",g:1,c:0},
+    {id:"ag2",nombre:"Chaqueta ancha o polerón ancho",g:1,c:0},
+    {id:"ag3",nombre:"Disfraz ancho desde la cintura hacia arriba",g:1,c:0},
+    {id:"ag14",nombre:"Disfraz ancho desde la cintura hacia abajo",g:1,c:0},
     {id:"ag7",nombre:"Mesa",g:1,c:0},
     {id:"ag8",nombre:"Silla de ruedas",g:1,c:0},
     {id:"ag10",nombre:"Moto",g:2,c:0},
@@ -1452,14 +1465,17 @@ const DEFAULT_P = {
     {id:"ax2",nombre:"Otro accesorio chico",g:0,c:1}
   ],
   extras:[
-    {id:"e1",nombre:"Cubierta de acrílico rectangular pequeña",precio:11000},
-    {id:"e2",nombre:"Marco de fotos pequeño (rojo o blanco)",precio:23000},
-    {id:"e3",nombre:"Marco de fotos grande (rojo o blanco)",precio:28000},
-    {id:"e4",nombre:"Base de estilo nórdico",precio:15000},
-    {id:"e5",nombre:"Base de madera tratada",precio:12000},
-    {id:"e6",nombre:"Base de tronco",precio:5000},
-    {id:"e7",nombre:"Base giratoria",precio:30000},
-    {id:"e8",nombre:"Base acrílica pequeña",precio:2000}
+    {id:"e1",nombre:"Cubierta de acrílico rectangular pequeña con base cuadrada de madera",precio:14990},
+    {id:"e9",nombre:"Cubierta de acrílico rectangular grande con base cuadrada de madera",precio:24990},
+    {id:"e2",nombre:"Marco rectangular de fotos pequeño (rojo o blanco)",precio:24990},
+    {id:"e3",nombre:"Marco rectangular de fotos grande (rojo, blanco o tipo madera)",precio:34990},
+    {id:"e8",nombre:"Base circular de acrílico transparente pequeña",precio:990},
+    {id:"e10",nombre:"Base circular de acrílico transparente mediana",precio:1490},
+    {id:"e11",nombre:"Base circular de acrílico transparente grande",precio:1990},
+    {id:"e6",nombre:"Base circular de tronco",precio:4990},
+    {id:"e4",nombre:"Base circular de estilo nórdico",precio:9990},
+    {id:"e5",nombre:"Base circular de madera tratada",precio:14990},
+    {id:"e7",nombre:"Base giratoria",precio:29990}
   ],
   modelado:{persona:160000, mascota:100000},
   grupo:{tallas:[9,12,15,18], max:10}
@@ -1956,6 +1972,7 @@ const DEFAULT_C = {
     {id:"k_moto",nombre:"Moto",g:2,c:0},{id:"k_novia",nombre:"Vestido de novia",g:2,c:0},
     {id:"k_mesa",nombre:"Mesa",g:1,c:0},{id:"k_ruedas",nombre:"Silla de ruedas",g:1,c:0},
     {id:"k_vestido05",nombre:"Vestido ancho hasta el centro entre la rodilla y la cadera",g:0.5,c:0},{id:"k_vestido",nombre:"Vestido ancho hasta las rodillas",g:1,c:0},{id:"k_vestido15",nombre:"Vestido ancho hasta el centro entre el pie y la rodilla",g:1.5,c:0},{id:"k_vestido2",nombre:"Vestido ancho hasta los tobillos o el piso",g:2,c:0},
+    {id:"k_pantalon",nombre:"Pantalón ancho o jardinera",g:1,c:0},{id:"k_chaqueta",nombre:"Chaqueta ancha o polerón ancho",g:1,c:0},{id:"k_disfrazA",nombre:"Disfraz ancho desde la cintura hacia arriba",g:1,c:0},{id:"k_disfrazB",nombre:"Disfraz ancho desde la cintura hacia abajo",g:1,c:0},
     {id:"k_tunica",nombre:"Túnica",g:1,c:0},
     {id:"k_pelota",nombre:"Pelota",g:0,c:1},{id:"k_tortuga",nombre:"Tortuga",g:0,c:1},{id:"k_peluche",nombre:"Peluche",g:0,c:1},
     {id:"k_jockey",nombre:"Jockey",g:0,c:1},{id:"k_sombrero",nombre:"Sombrero o casco",g:0,c:1},
@@ -2307,7 +2324,7 @@ function bindCartoonEditor(){
   document.getElementById("ctSave").onclick=()=>{
     const n = v => (typeof v==="number" && !isNaN(v)) ? v : null;
     const list = s => String(s||"").split(",").map(x=>x.trim()).filter(Boolean);
-    const out = { movAE:true, p20acc:true, colgAcc:true, p20ab:true, p20dos:true, p20masc:true, p22real:true, precios2610:true, p22est:true, precios1016:true, precios1016b:true, precios1016c:true, p5sin10:true, precios1016e:true, precios1017:true, p13oct17c:true, p18oct17:true, relieve1018:true, p3cm4:true, p21cm4:true, marcos1019b:true, p5cm8:true, p5tipos3:true, mascSinPiernas:true, colgSinPiernas46:true, posesReal1:true, posesPrecios1:true, posesP5cm3:true, p5sinPiernas2:true, llaveroMax1:true, posesPrecios2:true, escenaPoses1:true, posesAcEch1:true, preciosEscena1:true, p5cm9:true, p3real1:true, relieve1128:true, p3real2:true, relieve1204:true, vestidos1205:true,
+    const out = { movAE:true, p20acc:true, colgAcc:true, p20ab:true, p20dos:true, p20masc:true, p22real:true, precios2610:true, p22est:true, precios1016:true, precios1016b:true, precios1016c:true, p5sin10:true, precios1016e:true, precios1017:true, p13oct17c:true, p18oct17:true, relieve1018:true, p3cm4:true, p21cm4:true, marcos1019b:true, p5cm8:true, p5tipos3:true, mascSinPiernas:true, colgSinPiernas46:true, posesReal1:true, posesPrecios1:true, posesP5cm3:true, p5sinPiernas2:true, llaveroMax1:true, posesPrecios2:true, escenaPoses1:true, posesAcEch1:true, preciosEscena1:true, p5cm9:true, p3real1:true, relieve1128:true, p3real2:true, relieve1204:true, vestidos1205:true, ropa1205:true,
       accesorios:(d.accesorios||[]).filter(a=>String(a.nombre||"").trim()).map(a=>({id:a.id||uid(),nombre:String(a.nombre).trim(),g:n(a.g)||0,c:n(a.c)||0})),
       mods:{sentado:n(d.mods.sentado)??DEFAULT_C.mods.sentado, piso:n(d.mods.piso)??DEFAULT_C.mods.piso, grande:n(d.mods.grande)??DEFAULT_C.mods.grande, chico:n(d.mods.chico)??DEFAULT_C.mods.chico},
       cats: d.cats.filter(k=>String(k.nombre||"").trim()).map(k=>({id:k.id||uid(), nombre:String(k.nombre).trim(),
