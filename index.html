@@ -207,6 +207,9 @@ dialog::backdrop{background:rgba(10,11,19,.55)}
 .ctot.final{border-top:0;padding-top:4px;color:var(--green-dark)}
 .desc-lbl{font-family:"Barlow Condensed",Barlow,sans-serif;font-size:clamp(28px,3.8vw,40px);font-weight:600;margin-top:22px}
 .desc-chips .chip{font-size:19px;padding:11px 20px}
+.desc-otro{display:inline-flex;align-items:center;margin:4px 6px}
+.desc-otro .inp{width:96px;font-size:20px;padding:9px 10px;text-align:center;margin:0}
+.desc-otro b{margin:0 10px 0 6px;font-size:20px}
 .desc-l{font-size:20px;margin:12px 0 0;color:var(--muted)}
 .desc-l b{color:var(--green-dark)}
 .total-box.tachado{font-size:clamp(40px,7vw,72px);opacity:.5;text-decoration:line-through;text-decoration-thickness:3px}
@@ -565,7 +568,7 @@ function registerSW(){
 // se muestra lo nuevo una vez con el botón "Entendido".
 // AL PUBLICAR UN CAMBIO: agregar en novedades.json una entrada con n = NOV_VERSION+1 y subir NOV_VERSION.
 const PAGINA_FECHA = Date.parse(document.lastModified)||0;
-const NOV_VERSION = 23;                       // última novedad que ya trae esta página
+const NOV_VERSION = 24;                       // última novedad que ya trae esta página
 const LS_NOV = "sw-novedades-visto";
 let APP_DENTRO = false;
 async function leerNovedades(){
@@ -1609,15 +1612,35 @@ function handleImgClick(e){
   const r=e.target.closest("[data-imgrm]"); if(r){ e.preventDefault(); e.stopPropagation(); deleteImg(imgKey(r.dataset.imgrm)); renderApp(); toast("Foto quitada"); return true; }
   return false;
 }
-/* ---- Descuento de la cotización en pantalla (0, 5, 10, 15 o 20 %) ---- */
+/* ---- Descuento de la cotización en pantalla (0, 5, 10, 15, 20 % u otro que se escribe) ---- */
 const DESCUENTOS=[5,10,15,20];
 let descPct=0;
+// "Otro %": casilla para escribir un descuento distinto (de 1 a 90 %). "p" = pantalla de precio, "c" = carrito
+let descOtroAbierto={p:false, c:false};
+const esOtroDesc = p => p>0 && !DESCUENTOS.includes(p);
+function descOtroHTML(pct, donde){
+  const otro=esOtroDesc(pct), abierto=descOtroAbierto[donde];
+  return `${chip(otro?`Otro: ${pct}%`:"Otro %", otro||abierto, `data-dotro="${donde}"`)}${abierto?`<span class="desc-otro"><input class="inp" type="number" inputmode="numeric" min="1" max="90" step="1" placeholder="Ej: 3" value="${otro?pct:""}" data-din="${donde}" aria-label="Otro descuento en porcentaje"><b>%</b><button class="chip" aria-pressed="true" data-dap="${donde}">Aplicar</button></span>`:""}`;
+}
+function aplicarOtroDesc(donde){
+  const inp=document.querySelector(`[data-din="${donde}"]`), v=Math.round(Number(String(inp?inp.value:"").replace(",",".")));
+  if(!(v>=1 && v<=90)){ toast("Escribe un descuento entre 1 y 90 %"); if(inp) inp.focus(); return; }
+  descOtroAbierto[donde]=false;
+  if(donde==="c"){ carrito.desc=v; guardarCarrito(); abrirCarrito(); } else { descPct=v; renderApp(); }
+}
+document.addEventListener("click", e=>{
+  const o=e.target.closest && e.target.closest("[data-dotro]");
+  if(o){ e.preventDefault(); const d=o.dataset.dotro; descOtroAbierto[d]=!descOtroAbierto[d]; if(d==="c") abrirCarrito(); else renderApp();
+    setTimeout(()=>{ const i=document.querySelector(`[data-din="${d}"]`); if(i) i.focus(); }, 40); return; }
+  const a=e.target.closest && e.target.closest("[data-dap]"); if(a){ e.preventDefault(); aplicarOtroDesc(a.dataset.dap); }
+});
+document.addEventListener("keydown", e=>{ const i=e.target.closest && e.target.closest("[data-din]"); if(i && e.key==="Enter"){ e.preventDefault(); aplicarOtroDesc(i.dataset.din); } });
 const descMonto = t => Math.round((Number(t)||0)*descPct/100);
 function precioHTML(total){
   const hay = descPct>0 && total>0, m=descMonto(total);
   return `<div class="total-lbl">Precio</div><div class="total-box${hay?" tachado":""}">${money(total)}</div>
     ${total>0?`<div class="desc-lbl">Descuento</div>
-    <div class="chips desc-chips">${chip("Sin descuento",!descPct,'data-a="desc" data-v="0"')}${DESCUENTOS.map(p=>chip(p+"%",descPct===p,`data-a="desc" data-v="${p}"`)).join("")}</div>`:""}
+    <div class="chips desc-chips">${chip("Sin descuento",!descPct,'data-a="desc" data-v="0"')}${DESCUENTOS.map(p=>chip(p+"%",descPct===p,`data-a="desc" data-v="${p}"`)).join("")}${descOtroHTML(descPct,"p")}</div>`:""}
     ${hay?`<p class="desc-l">Descuento ${descPct}%: <b>−${money(m)}</b></p>
     <div class="total-lbl">Precio final</div><div class="total-box final">${money(total-m)}</div>`:""}`;
 }
@@ -1825,7 +1848,7 @@ function bindCab(node){
     if(handleImgClick(e)) return;
     const b=e.target.closest("[data-a]"); if(!b || !root.contains(b)) return;
     const a=b.dataset.a, v=b.dataset.v, i=Number(b.dataset.i), d=Number(b.dataset.d), q=cab.q;
-    if(a==="desc"){ descPct=Number(v)||0; renderApp(); return; }
+    if(a==="desc"){ descPct=Number(v)||0; descOtroAbierto.p=false; renderApp(); return; }
     if(a==="start"){ descPct=0;
       if(v==="sola"){ cab.q={modo:"sola",tabla:null,cm:null,pos:"pie",acc:{},ext:{},modP:0,modM:0,pets:[]}; cabGo("estatura"); }
       if(v==="grupo"){ cab.q={modo:"grupo",size:null,n:null,hs:[],per:[],pets:[],ext:{},modP:0,modM:0}; cabGo("gsize"); }
@@ -2211,7 +2234,7 @@ function bindCartoon(node){
     if(handleImgClick(e)) return;
     const b=e.target.closest("[data-a]"); if(!b || !root.contains(b)) return;
     const a=b.dataset.a, v=b.dataset.v, d=Number(b.dataset.d);
-    if(a==="desc"){ descPct=Number(v)||0; renderApp(); return; }
+    if(a==="desc"){ descPct=Number(v)||0; descOtroAbierto.p=false; renderApp(); return; }
     // tipo con poses: primero la pose y después la medida; al elegir la medida sale el precio
     const aMedida = ()=>{ const pp=ctProd(), ms=cmsActual(pp); if(ms.length===1){ ct.cm=ms[0].cm; ctGo("res"); } else ctGo("cm"); };
     const startProd = id=>{ descPct=0; ct.prod=id; ct.estilo=null; ct.tipo=null; ct.pose=null; ct.estatura=null; ct.pos="pie"; ct.acc={}; ct.ext={};
@@ -2642,7 +2665,7 @@ function guardarCarrito(){
   const b=document.getElementById("cartCount"); if(b){ b.textContent=carrito.items.length; b.hidden=!carrito.items.length; }
 }
 const carritoTotal = () => carrito.items.reduce((s,it)=>s+(Number(it.total)||0),0);
-function irAlInicio(){ descPct=0; path=[]; editing=false; imgMode=false; med.sel=null; med.draft=null; med.acc={}; med.accOpen=false; fx.draft=null; grpReset(); cabReset(); ctReset(); renderApp(); window.scrollTo(0,0); }
+function irAlInicio(){ descPct=0; descOtroAbierto.p=false; path=[]; editing=false; imgMode=false; med.sel=null; med.draft=null; med.acc={}; med.accOpen=false; fx.draft=null; grpReset(); cabReset(); ctReset(); renderApp(); window.scrollTo(0,0); }
 function agregarAlCarrito(data){
   if(!data || !(data.total>0)){ toast("Esta figura no tiene precio"); return; }
   const it={ id:"i"+Date.now().toString(36)+Math.random().toString(36).slice(2,5), titulo:data.titulo,
@@ -2681,7 +2704,7 @@ function abrirCarrito(){
       <button class="cquit" data-quitar="${esc(it.id)}">Quitar</button></div>`).join("")}</div>
     <div class="ctot"><span>Total</span><b>${money(tot)}</b></div>
     <div class="lbl" style="margin-top:12px">Descuento</div>
-    <div class="chips desc-chips" style="justify-content:flex-start">${chip("Sin descuento",!pct,'data-cdesc="0"')}${DESCUENTOS.map(p=>chip(p+"%",pct===p,`data-cdesc="${p}"`)).join("")}</div>
+    <div class="chips desc-chips" style="justify-content:flex-start">${chip("Sin descuento",!pct,'data-cdesc="0"')}${DESCUENTOS.map(p=>chip(p+"%",pct===p,`data-cdesc="${p}"`)).join("")}${descOtroHTML(pct,"c")}</div>
     ${pct?`<div class="ctot" style="border-top:0;padding-top:2px;font-size:16px;color:var(--muted)"><span>Descuento ${pct}%</span><span>−${money(m)}</span></div>
     <div class="ctot final"><span>Precio final</span><b>${money(tot-m)}</b></div>`:""}
     <button class="btn primary" id="cGen" style="width:100%;margin-top:16px;padding:15px;font-size:18px">Generar cotización</button>
@@ -2690,7 +2713,7 @@ function abrirCarrito(){
   dlgBody.querySelectorAll("[data-quitar]").forEach(b=>b.onclick=()=>{
     if(b.dataset.armed!=="1"){ b.dataset.armed="1"; b.textContent="Toca otra vez para quitar"; return; }
     carrito.items=carrito.items.filter(x=>x.id!==b.dataset.quitar); if(!carrito.items.length) carrito.desc=0; guardarCarrito(); abrirCarrito(); });
-  dlgBody.querySelectorAll("[data-cdesc]").forEach(b=>b.onclick=()=>{ carrito.desc=Number(b.dataset.cdesc)||0; guardarCarrito(); abrirCarrito(); });
+  dlgBody.querySelectorAll("[data-cdesc]").forEach(b=>b.onclick=()=>{ carrito.desc=Number(b.dataset.cdesc)||0; descOtroAbierto.c=false; guardarCarrito(); abrirCarrito(); });
   const vb=document.getElementById("cVaciar"); vb.onclick=()=>{
     if(vb.dataset.armed!=="1"){ vb.dataset.armed="1"; vb.textContent="Toca otra vez para vaciar"; vb.style.color="var(--danger)"; return; }
     carrito={items:[], desc:0}; guardarCarrito(); dlg.close(); toast("Carrito vacío"); };
