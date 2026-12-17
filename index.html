@@ -570,7 +570,7 @@ function registerSW(){
 // se muestra lo nuevo una vez con el botón "Entendido".
 // AL PUBLICAR UN CAMBIO: agregar en novedades.json una entrada con n = NOV_VERSION+1 y subir NOV_VERSION.
 const PAGINA_FECHA = Date.parse(document.lastModified)||0;
-const NOV_VERSION = 28;                       // última novedad que ya trae esta página
+const NOV_VERSION = 29;                       // última novedad que ya trae esta página
 const LS_NOV = "sw-novedades-visto";
 let APP_DENTRO = false;
 async function leerNovedades(){
@@ -906,6 +906,8 @@ async function loadAll(){
     lista.splice(Math.min(pos,lista.length),0,...VEST6(ids)); };
   if(P && !P.vestidos1217b){ ponVest6(P.accesorios,["ag11", "ag6", "ag12", "ag13", "ag15", "ag16"],"ag9"); P.vestidos1217b=true; }
   if(C && !C.vestidos1217b){ ponVest6(C.accesorios,["k_vestido05", "k_vestido", "k_vestido15", "k_vestido2", "k_vsuelto05", "k_vsuelto1"],"k_ruedas"); C.vestidos1217b=true; }
+  // Se quitan las faldas de accesorios (17-dic-2026)
+  if(P && !P.faldas1217){ if(Array.isArray(P.accesorios)) P.accesorios=P.accesorios.filter(a=>a.id!=="ag1" && a.id!=="ac1"); P.faldas1217=true; }
   let changed=false;
   walk(menu.tiles, t=>{ if(t.id==="cab2" && !t.tipo){ t.tipo="grupo"; t.encabezado="Centímetros"; t.tallas=[9,12,15,18]; t.maxPersonas=10; t.fuente="cab1"; changed=true; } });
   walk(menu.tiles, t=>{ if(t.id==="cab1" && !t.tipo){ t.tipo="medidas"; t.encabezado="Centímetros"; t.medidas=defaultMedidas(); changed=true; } });
@@ -1472,7 +1474,6 @@ const DEFAULT_P = {
     {id:"ac15",nombre:"Silla",g:0,c:4},
     {id:"ac13",nombre:"Embarazada",g:0,c:2},
     {id:"ac14",nombre:"Guitarra",g:0,c:2},
-    {id:"ag1",nombre:"Falda suelta bajo la rodilla",g:1,c:0},
     {id:"ag4",nombre:"Pantalón ancho o jardinera",g:1,c:0},
     {id:"ag2",nombre:"Chaqueta ancha o polerón ancho",g:1,c:0},
     {id:"ag3",nombre:"Disfraz ancho desde la cintura hacia arriba",g:1,c:0},
@@ -1480,7 +1481,6 @@ const DEFAULT_P = {
     {id:"ag7",nombre:"Mesa",g:1,c:0},
     {id:"ag8",nombre:"Silla de ruedas",g:1,c:0},
     {id:"ag10",nombre:"Moto",g:2,c:0},
-    {id:"ac1",nombre:"Falda corta hasta la rodilla",g:0,c:1},
     {id:"ac2",nombre:"Pelota",g:0,c:1},
     {id:"ac3",nombre:"Casco o sombrero",g:0,c:1},
     {id:"ac4",nombre:"Jockey",g:0,c:1},
