@@ -570,7 +570,7 @@ function registerSW(){
 // se muestra lo nuevo una vez con el botón "Entendido".
 // AL PUBLICAR UN CAMBIO: agregar en novedades.json una entrada con n = NOV_VERSION+1 y subir NOV_VERSION.
 const PAGINA_FECHA = Date.parse(document.lastModified)||0;
-const NOV_VERSION = 26;                       // última novedad que ya trae esta página
+const NOV_VERSION = 27;                       // última novedad que ya trae esta página
 const LS_NOV = "sw-novedades-visto";
 let APP_DENTRO = false;
 async function leerNovedades(){
@@ -891,6 +891,12 @@ async function loadAll(){
   const SUELTOS=ids=>[{id:ids[0],nombre:"Vestido normal suelto hasta el centro entre las rodillas y los pies",g:0.5,c:0},{id:ids[1],nombre:"Vestido normal suelto hasta los pies",g:1,c:0}];
   if(P && !P.vestidos1217){ ponSueltos(P.accesorios,["ag11","ag6"],SUELTOS(["ag15","ag16"]),"ag12","ag9"); P.vestidos1217=true; }
   if(C && !C.vestidos1217){ ponSueltos(C.accesorios,["k_vestido05","k_vestido"],SUELTOS(["k_vsuelto05","k_vsuelto1"]),"k_vestido15","k_tunica"); C.vestidos1217=true; }
+  // 1 mascota realista en escena, 10 cm: Parado $333.000, Sentado $499.500, Acostado $666.000, Echado $999.000; cuy $666.000 (17-dic-2026)
+  if(C && C.cats && !C.escena10_1217){ const E="1 mascota realista en escena", F={Parado:333000, Sentado:499500, Acostado:666000, Echado:999000};
+    const pon=(tb,precio)=>{ if(!Array.isArray(tb)) return; const m=tb.find(x=>x.cm===10); if(m) m.precio=precio; else { tb.push({cm:10,precio}); tb.sort((a,b)=>a.cm-b.cm); } };
+    C.cats.forEach(k=>(k.productos||[]).forEach(p=>{ if(p.id!=="p12") return; pon(p.medidas=p.medidas||[], F.Parado);
+      Object.keys(F).forEach(x=>pon(p.medidasPose && p.medidasPose[E+"|"+x], F[x]));
+      pon(p.medidasTipo && p.medidasTipo[E+" (sin piernas a la vista)"], 666000); })); C.escena10_1217=true; }
   let changed=false;
   walk(menu.tiles, t=>{ if(t.id==="cab2" && !t.tipo){ t.tipo="grupo"; t.encabezado="Centímetros"; t.tallas=[9,12,15,18]; t.maxPersonas=10; t.fuente="cab1"; changed=true; } });
   walk(menu.tiles, t=>{ if(t.id==="cab1" && !t.tipo){ t.tipo="medidas"; t.encabezado="Centímetros"; t.medidas=defaultMedidas(); changed=true; } });
@@ -2027,7 +2033,7 @@ const DEFAULT_C = {
       CP("p9","2 personas en escena",MM([6,8,10,12,15],[97000,153000,328000,573000,772000])),
       CP("p10","3 personas en escena",MM([6,8,10],[139000,223000,485000])),
       CP("p11","4 personas en escena",MM([6,8,10],[181000,293000,643000])),
-      CP("p12","1 mascota realista en escena",MM([6,8,10],[100000,156000,254000]),{tipos:["1 mascota realista en escena","1 mascota realista en escena (sin piernas a la vista)"],medidasTipo:{"1 mascota realista en escena (sin piernas a la vista)":MM([6,8,10],[200000,312000,508000])},tipoDetalle:{"1 mascota realista en escena (sin piernas a la vista)":"Conejo, ardilla, cuy, hámster, o perro/gato de puro pelo"},posesTipo:{"1 mascota realista en escena":POSES4},medidasPose:MP("1 mascota realista en escena",[6,8,10],[[100000,156000,254000],[150000,234000,381000],[200000,312000,508000],[300000,468000,762000]])}),
+      CP("p12","1 mascota realista en escena",MM([6,8,10],[100000,156000,333000]),{tipos:["1 mascota realista en escena","1 mascota realista en escena (sin piernas a la vista)"],medidasTipo:{"1 mascota realista en escena (sin piernas a la vista)":MM([6,8,10],[200000,312000,666000])},tipoDetalle:{"1 mascota realista en escena (sin piernas a la vista)":"Conejo, ardilla, cuy, hámster, o perro/gato de puro pelo"},posesTipo:{"1 mascota realista en escena":POSES4},medidasPose:MP("1 mascota realista en escena",[6,8,10],[[100000,156000,333000],[150000,234000,499500],[200000,312000,666000],[300000,468000,999000]])}),
       CP("p13","1 persona + 1 mascota en escena",MM([6,8],[85000,120000]))
     ]},
     {id:"k3",nombre:"Colgante o llavero",productos:[
@@ -2363,7 +2369,7 @@ function bindCartoonEditor(){
   document.getElementById("ctSave").onclick=()=>{
     const n = v => (typeof v==="number" && !isNaN(v)) ? v : null;
     const list = s => String(s||"").split(",").map(x=>x.trim()).filter(Boolean);
-    const out = { movAE:true, p20acc:true, colgAcc:true, p20ab:true, p20dos:true, p20masc:true, p22real:true, precios2610:true, p22est:true, precios1016:true, precios1016b:true, precios1016c:true, p5sin10:true, precios1016e:true, precios1017:true, p13oct17c:true, p18oct17:true, relieve1018:true, p3cm4:true, p21cm4:true, marcos1019b:true, p5cm8:true, p5tipos3:true, mascSinPiernas:true, colgSinPiernas46:true, posesReal1:true, posesPrecios1:true, posesP5cm3:true, p5sinPiernas2:true, llaveroMax1:true, posesPrecios2:true, escenaPoses1:true, posesAcEch1:true, preciosEscena1:true, p5cm9:true, p3real1:true, relieve1128:true, p3real2:true, relieve1204:true, vestidos1205:true, ropa1205:true,
+    const out = { movAE:true, p20acc:true, colgAcc:true, p20ab:true, p20dos:true, p20masc:true, p22real:true, precios2610:true, p22est:true, precios1016:true, precios1016b:true, precios1016c:true, p5sin10:true, precios1016e:true, precios1017:true, p13oct17c:true, p18oct17:true, relieve1018:true, p3cm4:true, p21cm4:true, marcos1019b:true, p5cm8:true, p5tipos3:true, mascSinPiernas:true, colgSinPiernas46:true, posesReal1:true, posesPrecios1:true, posesP5cm3:true, p5sinPiernas2:true, llaveroMax1:true, posesPrecios2:true, escenaPoses1:true, posesAcEch1:true, preciosEscena1:true, p5cm9:true, p3real1:true, relieve1128:true, p3real2:true, relieve1204:true, escena10_1217:true, vestidos1205:true, ropa1205:true,
       accesorios:(d.accesorios||[]).filter(a=>String(a.nombre||"").trim()).map(a=>({id:a.id||uid(),nombre:String(a.nombre).trim(),g:n(a.g)||0,c:n(a.c)||0})),
       mods:{sentado:n(d.mods.sentado)??DEFAULT_C.mods.sentado, piso:n(d.mods.piso)??DEFAULT_C.mods.piso, grande:n(d.mods.grande)??DEFAULT_C.mods.grande, chico:n(d.mods.chico)??DEFAULT_C.mods.chico},
       cats: d.cats.filter(k=>String(k.nombre||"").trim()).map(k=>({id:k.id||uid(), nombre:String(k.nombre).trim(),
