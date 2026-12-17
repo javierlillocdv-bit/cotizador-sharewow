@@ -223,5 +223,13 @@
     "cambios": [
       "Accesorios de cabina: se quitaron «Falda suelta bajo la rodilla» y «Falda corta hasta la rodilla»."
     ]
+  },
+  {
+    "n": 30,
+    "fecha": "17 de diciembre de 2026",
+    "cambios": [
+      "Accesorios: se quitaron «Jockey» y «Patines».",
+      "Nuevo accesorio chico (+10%): «Skate», en cabina y en cartoon."
+    ]
   }
 ]
